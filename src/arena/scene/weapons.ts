@@ -107,9 +107,9 @@ export function weaponThirdPerson(id: string) { return weaponModel(id, 'standard
 const HANDS: Record<Hold, { R: Hand; L: Hand }> = {
   // Right hand round the pistol grip, thumb over the left side; left hand under the handguard, palm up,
   // thumb along the left side and fingers wrapped up the right.
-  rifle: { R: { f: [-.35, -.42, -.84], p: [-.9, .1, .35], curl: 1 }, L: { f: [.5, .15, -.85], p: [-.25, .95, .05], curl: .8 } },
+  rifle: { R: { f: [-.35, -.42, -.84], p: [-.9, .1, .35], curl: .94, thumb: .68 }, L: { f: [.96, .12, -.25], p: [.18, .98, .04], curl: .70, thumb: .30 } },
   // Support hand cups the firing hand.
-  pistol: { R: { f: [-.3, -.35, -.88], p: [-.92, .1, .3], curl: 1 }, L: { f: [.3, -.6, -.75], p: [.85, .25, .25], curl: .8 } },
+  pistol: { R: { f: [-.25, -.65, -.72], p: [-.94, -.2, .32], curl: .95, thumb: .95 }, L: { f: [.34, -.45, -.82], p: [.93, .28, .16], curl: .82, thumb: .62 } },
   // Blades: the firing hand closed round the handle; the support hand is not on the weapon but held up in guard
   // (its frame is in camera space, not the blade's: knuckles forward and up, palm turned in toward the centre).
   blade: { R: { f: [-.9, .37, .22], p: [.42, .77, .45], curl: 1.1, thumb: 1 }, L: { f: [.3, .35, -.88], p: [.75, -.6, .1], curl: 1.05, thumb: 1 } },
@@ -199,7 +199,7 @@ export class FirstPersonArms {
     this.reset();
     const h = HANDS[hold];
     this.solve('R', gripR, h.R, frame, _e.set(.9, -1, .2), 1);
-    const k = THREE.MathUtils.clamp(reachL, 0, 1), L = k <= 0 ? h.L : { f: h.L.f.map((v, i) => v + (MAG_HAND.f[i] - v) * k), p: h.L.p.map((v, i) => v + (MAG_HAND.p[i] - v) * k), curl: h.L.curl + (MAG_HAND.curl - h.L.curl) * k };
+    const k = THREE.MathUtils.clamp(reachL, 0, 1), L = k <= 0 ? h.L : { f: h.L.f.map((v, i) => v + (MAG_HAND.f[i] - v) * k), p: h.L.p.map((v, i) => v + (MAG_HAND.p[i] - v) * k), curl: h.L.curl + (MAG_HAND.curl - h.L.curl) * k, thumb: (h.L.thumb ?? 0) * (1 - k) };
     this.solve('L', gripL, L, hold === 'blade' ? IDENTITY : frame, _e.set(-.9, -1, .1), 1);
   }
   private solve(S: 'R' | 'L', palm: THREE.Vector3, hand: Hand, frame: THREE.Quaternion, poleDir: THREE.Vector3, curlK: number) {

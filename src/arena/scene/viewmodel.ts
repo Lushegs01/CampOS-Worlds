@@ -285,7 +285,7 @@ export class ViewmodelAnimator {
     const gR = gun.getObjectByName('gripR'), gL = gun.getObjectByName('gripL');
     if (gR && gL) {
       gR.getWorldPosition(v1); if (rightToBolt && bolt) v1.lerp(bolt.getWorldPosition(v3), rightToBolt * .85); this.handR.copy(v1);
-      const grip = gL.getWorldPosition(new THREE.Vector3()); grip.z += leftOff;
+      const grip = gL.localToWorld(new THREE.Vector3(0, 0, leftOff));
       let want = grip;
       if (hand) want = hand(grip);
       if (s.phase === 'throw' || (s.phase === 'melee' && !melee)) want = grip.lerp(v3.set(-.25, -.5, .1), .9);
@@ -299,8 +299,10 @@ export class ViewmodelAnimator {
           GUARD.y + this.swayY * .5 - Math.abs(Math.sin(bob)) * .01 * moving + Math.sin(bob) * .035 * sk - swing * .035 - raise * .12,
           GUARD.z + Math.cos(bob) * .035 * sk + swing * .09);
       }
-      // The hand follows its target quickly but not instantly (a reach has weight; a tap stays crisp).
-      this.handL.lerp(want, Math.min(1, dt * (s.phase === 'reload' ? 22 : 30)));
+      // The authored reach curves already ease in and out. Filtering the final contact
+      // in camera space makes a planted glove slide off the model during recoil and sway.
+      if (melee || s.phase === 'throw' || s.phase === 'melee') this.handL.lerp(want, Math.min(1, dt * 30));
+      else this.handL.copy(want);
     }
     out.handR.copy(this.handR); out.handL.copy(this.handL); out.reachL = reachL;
     // Viewmodel field of view: wide enough at the hip to show both hands, narrowed on the sights so the optic fills
