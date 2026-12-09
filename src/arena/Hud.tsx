@@ -288,6 +288,7 @@ function MatchStatus() {
   const range = match.kind === 'training' && !match.players.some(p => p.bot);
   return <div className="ar-status">
     {state === 'countdown' ? <><strong>{range ? 'Firing range opens in' : 'Match starts in'} {Math.ceil(timeLeft / 1000)}</strong><span>{range ? 'Nobody shoots back: try your controls and HUD layout' : 'Warm-up · no damage yet'}</span></> :
+      match.kind === 'training' ? <strong>{range ? 'Preparing the firing range…' : 'Preparing training…'}</strong> :
       match.kind === 'private' ? <><strong>Private match · code <code>{match.code}</code></strong><span>{people} player{people === 1 ? '' : 's'} here. {host ? 'Start when everyone has joined (menu → Start match).' : 'Waiting for the host to start.'}</span></> :
         <><strong>Finding players… {people}/{match.maxPerTeam * 2}</strong><span>Warm up while the lobby fills. The match starts with at least two players.</span></>}
   </div>;

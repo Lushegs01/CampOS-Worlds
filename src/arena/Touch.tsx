@@ -80,11 +80,12 @@ function Btn({ cls, label, children, onDown, active = false, disabled = false }:
 function FireButton() {
   const last = useRef<{ id: number; x: number; y: number } | null>(null);
   const up = () => { last.current = null; hold(B.FIRE, false); };
+  const release = (e: React.PointerEvent) => { if (last.current?.id === e.pointerId) up(); };
   useInputReset(up);
   return <button className="ar-tbtn fire" aria-label="Fire"
-    onPointerDown={e => { e.preventDefault(); e.stopPropagation(); (e.target as HTMLElement).setPointerCapture?.(e.pointerId); last.current = { id: e.pointerId, x: e.clientX, y: e.clientY }; hold(B.FIRE, true); }}
+    onPointerDown={e => { e.preventDefault(); e.stopPropagation(); if (last.current) return; e.currentTarget.setPointerCapture?.(e.pointerId); last.current = { id: e.pointerId, x: e.clientX, y: e.clientY }; hold(B.FIRE, true); }}
     onPointerMove={e => { const l = last.current; if (!l || l.id !== e.pointerId) return; drag(e.clientX - l.x, e.clientY - l.y); l.x = e.clientX; l.y = e.clientY; }}
-    onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up}>{TOUCH_ICONS.fire}</button>;
+    onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}>{TOUCH_ICONS.fire}</button>;
 }
 function drag(dx: number, dy: number) {
   if (inputPaused(useArena.getState())) return;
@@ -101,18 +102,19 @@ function Stick({ layout, view }: { layout: Layout; view: { w: number; h: number 
   const base = useRef<HTMLDivElement>(null!), knob = useRef<HTMLDivElement>(null!), origin = useRef<{ id: number; x: number; y: number } | null>(null), zone = useRef<HTMLDivElement>(null!);
   const fixed = useArena(s => s.settings.fixedStick), e = layout.elements.stick, def = HUD_ELEMENT_BY_ID.get('stick')!;
   const end = () => { origin.current = null; controls.touchMx = controls.touchMz = 0; controls.touchSprint = false; controls.touchSprintLock = false; base.current?.classList.remove('on', 'sprint'); if (knob.current) knob.current.style.transform = ''; if (base.current) { base.current.style.left = ''; base.current.style.top = ''; } };
+  const release = (e: React.PointerEvent) => { if (origin.current?.id === e.pointerId) end(); };
   useInputReset(end);
   if (!e) return null;
   const k = drawnScale(def, e, view.w, view.h), R = 56 * k;
   const left = e.x < .5;
   return <>
     {!fixed && <div ref={zone} className={`ar-stickzone ${left ? 'left' : 'right'}`}
-      onPointerDown={ev => { if (origin.current) return; (ev.target as HTMLElement).setPointerCapture?.(ev.pointerId); begin(ev.pointerId, ev.clientX, ev.clientY, true); }}
-      onPointerMove={ev => move(ev.pointerId, ev.clientX, ev.clientY)} onPointerUp={end} onPointerCancel={end} />}
+      onPointerDown={ev => { if (origin.current) return; ev.currentTarget.setPointerCapture?.(ev.pointerId); begin(ev.pointerId, ev.clientX, ev.clientY, true); }}
+      onPointerMove={ev => move(ev.pointerId, ev.clientX, ev.clientY)} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release} />}
     <Slot id="stick" layout={layout} view={view} interactive>
       <div ref={base} className="ar-stick"
-        onPointerDown={ev => { ev.stopPropagation(); if (origin.current) return; (ev.target as HTMLElement).setPointerCapture?.(ev.pointerId); begin(ev.pointerId, ev.clientX, ev.clientY, false); }}
-        onPointerMove={ev => move(ev.pointerId, ev.clientX, ev.clientY)} onPointerUp={end} onPointerCancel={end}><div ref={knob} className="ar-knob" /></div>
+        onPointerDown={ev => { ev.stopPropagation(); if (origin.current) return; ev.currentTarget.setPointerCapture?.(ev.pointerId); begin(ev.pointerId, ev.clientX, ev.clientY, false); }}
+        onPointerMove={ev => move(ev.pointerId, ev.clientX, ev.clientY)} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}><div ref={knob} className="ar-knob" /></div>
     </Slot>
   </>;
   function begin(id: number, x: number, y: number, floating: boolean) {

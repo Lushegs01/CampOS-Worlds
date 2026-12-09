@@ -1,5 +1,5 @@
 // City presentation follows the shared collision map. No decorative wall closes a playable opening.
-// (Sky, sun, image-based light, fog and exposure for the five weather/time variants: ./city/atmosphere.ts.)
+// (Sky, sun, image-based light, fog and exposure for the weather/time variants: ./city/atmosphere.ts.)
 import * as THREE from 'three';
 import { metropolis } from '../../../shared/arena/metropolis.mjs';
 import { ATMOSPHERE, atmosphereOf } from './city/atmosphere';
@@ -13,7 +13,7 @@ import { cityDetail } from './cityDetail';
 type City = ReturnType<typeof metropolis>;
 /** The variants' sun, sky and fog, as colours (the full model, used by the renderer, is ATMOSPHERE). */
 const hex = (v: [number, number, number]) => '#' + new THREE.Color(...v).getHexString();
-export const CITY_LIGHT = Object.fromEntries(Object.entries(ATMOSPHERE).map(([k, a]) => [k, { sky: hex(a.horizon), fog: hex(a.fog), sun: hex(a.sunColor), strength: a.sun, fill: a.fill, env: a.env, dir: a.sunDir }])) as Record<'storm' | 'day' | 'overcast' | 'sunset' | 'night', { sky: string; fog: string; sun: string; strength: number; fill: number; env: number; dir: [number, number, number] }>;
+export const CITY_LIGHT = Object.fromEntries(Object.entries(ATMOSPHERE).map(([k, a]) => [k, { sky: hex(a.horizon), fog: hex(a.fog), sun: hex(a.sunColor), strength: a.sun, fill: a.fill, env: a.env, dir: a.sunDir }])) as Record<'snow' | 'storm' | 'day' | 'overcast' | 'sunset' | 'night', { sky: string; fog: string; sun: string; strength: number; fill: number; env: number; dir: [number, number, number] }>;
 export type CityVariant = keyof typeof CITY_LIGHT;
 
 /** Everything the city dresses itself with once the match is on screen (streamed; geometry stands in until then). */

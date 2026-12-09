@@ -18,7 +18,7 @@ import { buildDressing, buildBackdrop, cityTime } from './world';
 import { atmosphereOf } from './atmosphere';
 import { cityWeather } from './surfaces';
 import { setWindowLight } from './windows';
-import { heightfield, createRain, createLampGlow } from './weather';
+import { heightfield, createSnow, createRain, createLampGlow } from './weather';
 import { REFLECTED } from './reflection';
 import { portArt } from './port';
 import { buildUtilities, cablePixel } from './utility';
@@ -123,12 +123,14 @@ export function buildCity(lib: Library, map: CityMap, q: ArenaQuality, variant: 
   const light = cityLighting(variant), atmo = atmosphereOf(variant);
   const field = heightfield(map.boxes, map.bounds, L);
   /** The city's shared weather and room-light state (set when the scene mounts; reset by dispose()). */
-  const activate = () => { cityWeather.uWet.value = light.wet; cityWeather.uStreet.value = L; cityWeather.uPuddle.value = .56; cityWeather.uHeight.value = field.tex; cityWeather.uHeightBox.value.copy(field.origin); setWindowLight(light.glow, light.rain); };
+  const activate = () => { cityWeather.uSnow.value = Number(variant === 'snow'); cityWeather.uWet.value = light.wet; cityWeather.uStreet.value = L; cityWeather.uPuddle.value = .56; cityWeather.uHeight.value = field.tex; cityWeather.uHeightBox.value.copy(field.origin); setWindowLight(light.glow, light.rain); };
   activate();
   const ambient = new THREE.Color(...atmo.fog);
   // (Passing rain: fewer drops, one faint curtain.)
   const amount = atmo.rainAmount ?? 1, rainOf = (o: { streaks: number; splashes: number; curtains: number; radius: number }) => ({ ...o, streaks: Math.round(o.streaks * Math.max(.4, amount)), splashes: Math.round(o.splashes * amount), curtains: amount < .7 ? 1 : o.curtains, amount });
   const rain = light.rain ? createRain(field, L, ambient, rainOf(q.effects >= 1.2 ? { streaks: 9000, splashes: 420, curtains: 3, radius: 24 } : q.effects >= 1 ? { streaks: 6500, splashes: 280, curtains: 3, radius: 22 } : { streaks: 2600, splashes: 90, curtains: 1, radius: 16 })) : null;
+  const snow = variant === 'snow' ? createSnow(field, L, q.detail ? 2400 : 1000) : null;
+  if (snow) { snow.points.userData.chunk = -1; objects.push(snow.points); }
   if (rain) { rain.group.userData.chunk = -1; objects.push(rain.group); }
   // Street lamps: their heads (the outdoor fittings), a halo and a cone of light in wet or dark air.
   const heads = [...fixtures.filter(f => f.where === 'out').map(f => f.p.clone().add(new THREE.Vector3(0, .26, 0))), ...backdrop.portLights];
@@ -171,6 +173,13 @@ export function buildCity(lib: Library, map: CityMap, q: ArenaQuality, variant: 
     void covered;
     cityWeather.uRainTime.value = t;
     if (rain) { rain.group.visible = !under; rain.update(t, cam, pixel, nearLamps); }
+    if (snow) {
+      snow.points.visible = !under;
+      const matchSeconds = Math.max(0, elapsedMs) / 1000;
+      // Exposed ground gradually fills over the first two match minutes.
+      cityWeather.uSnow.value = .65 + .35 * THREE.MathUtils.smoothstep(matchSeconds, 0, 120);
+      snow.update(elapsedMs < 0 ? t : matchSeconds, cam, pixel);
+    }
     if (!under) backdrop.traffic(t);
     // Signals: 9 s green, 2 s amber, 9 s red.
     const phase = t % 20, on = phase < 9 ? 2 : phase < 11 ? 1 : 0, lvl = 3 + light.glow * 2;
@@ -193,7 +202,7 @@ export function buildCity(lib: Library, map: CityMap, q: ArenaQuality, variant: 
 
   const wanted: PropKey[] = [...DECOR_PROPS, ...CITY_PROPS];
   const decor = (keys: PropKey[]) => { const add = propMeshes(k => keys.includes(k) && !present.has(k)); for (const k of keys) present.add(k); for (const o of add) { const c = o.userData.chunk as number; o.visible = c === CHUNK_STATION ? !!(lastUnder || lastNear) : !lastUnder || lastNear; } objects.push(...add); return add; };
-  const dispose = () => { clearCityMaterials(); atlas.dispose(); port.dispose(); shardTex.dispose(); interiorUniforms.uFillScale.value = 1; rain?.dispose(); lampGlow.dispose(); field.tex.dispose(); cityWeather.uWet.value = 0; cityWeather.uReflect.value = 0; cityWeather.uHeight.value = null; };
+  const dispose = () => { clearCityMaterials(); atlas.dispose(); port.dispose(); shardTex.dispose(); interiorUniforms.uFillScale.value = 1; snow?.dispose(); cityWeather.uSnow.value = 0; rain?.dispose(); lampGlow.dispose(); field.tex.dispose(); cityWeather.uWet.value = 0; cityWeather.uReflect.value = 0; cityWeather.uHeight.value = null; };
   void T;
   // The renderer's per-frame entry: the match clock, the server's broken panes, the camera, whether it is under cover.
   let paneKey = '', clock = 0;

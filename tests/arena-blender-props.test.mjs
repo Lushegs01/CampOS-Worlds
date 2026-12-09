@@ -6,14 +6,12 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { getBounds } from '@gltf-transform/functions';
+import { validateArenaProp } from '../scripts/assets/validate-arena-prop.mjs';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { MAPS } from '../shared/arena/maps.mjs';
 
 const HERO = { roofTank: 'tank', roofAC: 'ac', roofVent: 'vent', utilityCabinet: 'utility', wasteBin: 'bin', forklift: 'forklift',
   sedanSilver: 'car', sedanRed: 'car', pickup: 'pickup', cityBus: 'bus', boxVan: 'van' };
-/** Triangle budgets: street props, and vehicles (larger, seen closer, at most a few copies each). */
-const BUDGET = { Vehicles: 14000 };
 const lib = readFileSync('src/arena/scene/library.ts', 'utf8');
 const manifest = JSON.parse(readFileSync('public/assets/arena/blender.json', 'utf8'));
 
@@ -40,17 +38,25 @@ test('each Blender prop decodes in both tiers, fits its box, and stays within bu
       const file = `public/assets/arena/${tier}props/${key}.glb`;
       assert.ok(existsSync(file), file);
       const doc = await io.read(file), root = doc.getRoot();
-      let tris = 0; for (const mesh of root.listMeshes()) for (const p of mesh.listPrimitives()) tris += p.getIndices().getCount() / 3;
-      const cap = BUDGET[entry.family] ?? 8000;
-      assert.ok(tris > 500 && tris <= cap, `${key}: ${tris} triangles (budget ${cap})`);
+      const triangles = validateArenaProp(doc, entry, file);
+      assert.ok(triangles > 500, key);
       assert.equal(root.listMaterials().length, 1, `${key}: one material (one draw call per instance batch)`);
       for (const t of root.listTextures()) assert.equal(t.getMimeType(), 'image/ktx2', `${key}: KTX2 texture`);
-      const { min, max } = getBounds(root.listScenes()[0]);
-      const size = [max[0] - min[0], max[1] - min[1], max[2] - min[2]];
-      // glTF axes: x = length, y = height, z = depth (Blender's x, z, y).
-      const [bx, by, bz] = entry.collisionBox;
-      for (const [got, want, axis] of [[size[0], bx, 'length'], [size[1], bz, 'height'], [size[2], by, 'depth']]) assert.ok(Math.abs(got / want - 1) < .1, `${key} ${axis}: ${got.toFixed(2)} vs box ${want}`);
-      assert.ok(Math.abs(min[1]) < .01, `${key}: base on the ground (min y ${min[1]})`);
     }
   }
+});
+
+test('asset intake rejects invalid normals and UVs before compression', async () => {
+  await MeshoptDecoder.ready;
+  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+  const entry = manifest.props.roofTank;
+  const doc = await io.read('public/assets/arena/' + entry.file);
+  const primitive = doc.getRoot().listMeshes()[0].listPrimitives()[0];
+  const normals = primitive.getAttribute('NORMAL');
+  const original = normals.getElement(0, []);
+  normals.setElement(0, [0, 0, 0]);
+  assert.throws(() => validateArenaProp(doc, entry, 'roofTank'), /invalid vertex normal/);
+  normals.setElement(0, original);
+  primitive.setAttribute('TEXCOORD_0', null);
+  assert.throws(() => validateArenaProp(doc, entry, 'roofTank'), /vertex attributes/);
 });

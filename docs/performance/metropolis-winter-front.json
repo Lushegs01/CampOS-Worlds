@@ -1,0 +1,32 @@
+{
+  "label": "winter-front",
+  "when": "2026-12-07T11:27:52.517Z",
+  "viewport": [
+    900,
+    600
+  ],
+  "renderer": "SwiftShader (software WebGL, no GPU): FPS is NOT representative of real devices; draw calls, triangles and resident GPU objects are exact",
+  "views": {
+    "snow-plaza-low": {
+      "world": 889923,
+      "calls": 352,
+      "triangles": 938771,
+      "textures": 107,
+      "geometries": 366,
+      "fps": 1,
+      "heapMB": 378,
+      "deployMs": 35359
+    },
+    "snow-interior-low": {
+      "world": 846747,
+      "calls": 298,
+      "triangles": 895595,
+      "textures": 157,
+      "geometries": 377,
+      "fps": 1,
+      "heapMB": 416,
+      "deployMs": 35359
+    }
+  },
+  "errors": []
+}

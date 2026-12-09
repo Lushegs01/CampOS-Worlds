@@ -80,6 +80,17 @@ export const ATMOSPHERE: Record<string, Atmosphere> = {
     saturation: 1.12, contrast: 1.08, lift: [1, 1, 1.02], gain: [1.02, 1, .97],
     gap: 0, rim: 0, shafts: .25, bloomThreshold: 2.6, bloomIntensity: .38,
   },
+  snow: {
+    sunDir: [-.32, .62, .71], sunColor: [1, .94, .89], sun: 1.5, shadowSoft: 2.5,
+    zenith: [.25, .32, .46], horizon: [.61, .68, .76], ground: [.47, .51, .58], glow: [0, 0, 0],
+    photo: 0, photoTint: [1, 1, 1], photoScale: 1,
+    clouds: .78, cloudDark: .32, cloudLit: [.83, .85, .9], cloudShade: [.38, .43, .52],
+    fog: [.52, .58, .68], fogDensity: .008, fogFalloff: .035, fogBase: 5, fogStart: 9, fogMax: .94, fogSun: [.12, .1, .08],
+    exposure: .85, env: 1.25, fill: .65, fillSky: D('#cad6eb'), fillGround: D('#a2aabc'),
+    glowLevel: .18, rain: false, wet: 0,
+    saturation: .9, contrast: 1.05, lift: [.99, 1, 1.02], gain: [1, 1, 1.01],
+    gap: 0, rim: 0, shafts: .12, bloomThreshold: 2.6, bloomIntensity: .32,
+  },
   // Rainy Season: a low, heavy overcast. No hard shadows; the street is wet; rain hangs in the air as mist.
   overcast: {
     sunDir: [.38, .86, .34], sunColor: [.86, .9, .96], sun: .8, shadowSoft: 4,

@@ -628,6 +628,7 @@ function local(ev: Record<string, any>) {
     if (w.id === 'bastion' || w.fire === 'bolt') actions.cycleStart(w.id, s.cool);
   } else if (ev.kind === 'reload') { const w = weaponOf(s); live.reloadStart = performance.now(); live.reloadTotal = s.pt; live.reloadEmpty = !!ev.empty; actions.reloadStart(w.id, !!ev.empty, s.pt); }
   else if (ev.kind === 'switch') actions.switchTo(ev.weapon, WEAPON_BY_ID.get(ev.weapon)?.swap ?? 30);
+  else if (ev.kind === 'inspect') sfx.inspect();
   else if (ev.kind === 'dry') sfx.dry(weaponOf(s).id);
   else if (ev.kind === 'melee') { const w = WEAPON_BY_ID.get(ev.weapon); sfx.swing(ev.quick || w?.fire !== 'melee' ? 'butt' : w.id === 'knife' ? 'knife' : 'axe'); }
   else if (ev.kind === 'land') { sfx.land(ground(s.x, s.y, s.z).surface, ev.speed); fx({ type: 'land', speed: ev.speed }); }

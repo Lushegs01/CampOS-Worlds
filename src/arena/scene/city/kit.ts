@@ -53,7 +53,7 @@ const tmpBox = new THREE.Box3(), tmpC = new THREE.Vector3();
 export class CityBuilder extends Builder {
   /** Force the lighting of what is added next (null: decide from its position). */
   force: Where | null = null;
-  constructor(lib: Library, street: number, private where: (x: number, y: number, z: number) => Where, coarse = false) { super(lib, chunkOf(street, coarse)); }
+  constructor(lib: Library, street: number, private where: (x: number, y: number, z: number) => Where, private coarse = false) { super(lib, chunkOf(street, coarse)); }
   add(geo: THREE.BufferGeometry, material: THREE.Material, scale: number, matrix?: THREE.Matrix4, rotateUV = false, keepUV = false, chunk?: number) {
     if (!geo.boundingBox) geo.computeBoundingBox();
     tmpBox.copy(geo.boundingBox!); if (matrix) tmpBox.applyMatrix4(matrix); tmpBox.getCenter(tmpC);
@@ -61,7 +61,7 @@ export class CityBuilder extends Builder {
   }
   /** A rounded box (vehicle bodies, furniture). */
   rbox(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, material: THREE.Material, r = .08, scale = 1) {
-    const g = new RoundedBoxGeometry(x1 - x0, y1 - y0, z1 - z0, 2, Math.min(r, (x1 - x0) / 2.1, (y1 - y0) / 2.1, (z1 - z0) / 2.1));
+    const g = new RoundedBoxGeometry(x1 - x0, y1 - y0, z1 - z0, this.coarse ? 1 : 2, Math.min(r, (x1 - x0) / 2.1, (y1 - y0) / 2.1, (z1 - z0) / 2.1));
     this.add(g, material, scale, new THREE.Matrix4().makeTranslation((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)); g.dispose();
   }
   /** A vertical cylinder. */

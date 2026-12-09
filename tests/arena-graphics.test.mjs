@@ -18,3 +18,13 @@ test('resolution scale is clamped to 50–100 % and stays on the device', () => 
   assert.equal(parseArenaSettings({ renderScale: 'max' }).renderScale, 1);
   assert.ok(!SYNCED_SETTINGS.includes('renderScale') && !SYNCED_SETTINGS.includes('quality'), 'device-specific settings are not synced to the account');
 });
+
+test('keyboard movement survives settings reload and rejects reserved or duplicate keys', () => {
+  const movement = { forward: 'KeyI', left: 'KeyJ', back: 'KeyK', right: 'KeyL' };
+  const defaults = defaultArenaSettings().movement;
+  assert.deepEqual(parseArenaSettings({ movement }).movement, defaults, 'I is reserved for inspection');
+  movement.forward = 'KeyU';
+  assert.deepEqual(parseArenaSettings(JSON.parse(JSON.stringify({ movement }))).movement, movement);
+  assert.deepEqual(parseArenaSettings({ movement: { ...movement, back: 'KeyJ' } }).movement, defaults);
+  assert.deepEqual(parseArenaSettings({}).movement, defaults);
+});
