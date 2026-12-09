@@ -116,12 +116,12 @@ export class ViewmodelAnimator {
     // ---------------------------------------------------------------- base pose: hip → sights
     // Hip: low in the right of the frame, muzzle turned in toward the centre and canted a little, the stock tucked
     // into the shoulder (as the reference footage holds a rifle); sidearms further out, blades low and turned.
-    const hip = melee ? v1.set(.15, -.17, -.42) : sidearm ? v1.set(.095, -sightY - .085, -.5) : v1.set(.125, -sightY - .068, -.33);
+    const hip = melee ? v1.set(.15, -.17, -.42) : sidearm ? v1.set(.095, -sightY - .085, -.5) : v1.set(.13, -sightY - .029, -.285);
     const aim = v2.set(0, -sightY, (ud.adsZ as number) ?? -.28);
     let x = hip.x + (aim.x - hip.x) * ads, y = hip.y + (aim.y - hip.y) * ads, z = hip.z + (aim.z - hip.z) * ads;
     // (The knife is carried turned across the body, tip raised, so its blade reads along its length rather than end on.)
     const knife = w.id === 'knife';
-    let rx = melee ? (knife ? .34 : .22) : sidearm ? 0 : .025 * hipK, ry = (melee ? (knife ? .62 : .14) : sidearm ? .06 : .17) * hipK, rz = (melee ? -.25 : sidearm ? 0 : .07) * hipK;
+    let rx = melee ? (knife ? .34 : .22) : sidearm ? 0 : .025 * hipK, ry = (melee ? (knife ? .62 : .14) : sidearm ? .06 : .23) * hipK, rz = (melee ? -.25 : sidearm ? 0 : .07) * hipK;
     // Bringing it up: a small arc (dip, then rise into the eye line) and the muzzle leading, settling on arrival.
     const arc = Math.sin(Math.PI * clamp01(a));
     y -= .014 * arc; rx += .035 * arc; x += .01 * arc;

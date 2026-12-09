@@ -17,7 +17,7 @@ export interface Spec {
 // Measured from the normalised models (y up from the bore, z back from the muzzle, metres).
 export const SPECS: Record<string, Spec> = {
   m7: { grip: [-.09, .69], fore: [-.035, .4], sight: [.104, .6], mag: [-.13, .58], eject: [.035, .0, .61], eye: .22, hold: 'rifle', dot: .51 , charge: [-.022, -.02, .52] },
-  vanguard: { grip: [-.09, .58], fore: [-.035, .3], sight: [.0685, .41], mag: [-.12, .38], eject: [.025, 0, .5], eye: .26, hold: 'rifle', dot: .35 , charge: [-.022, -.012, .43] },
+  vanguard: { grip: [-.09, .58], fore: [-.035, .255], sight: [.0685, .41], mag: [-.12, .38], eject: [.025, 0, .5], eye: .26, hold: 'rifle', dot: .35 , charge: [-.022, -.012, .43] },
   halcyon: { grip: [-.09, .66], fore: [-.03, .38], sight: [.053, .4], mag: [-.12, .48], eject: [.025, .01, .55], eye: .17, hold: 'rifle' , charge: [.035, .025, .5] },
   wasp: { grip: [-.1, .39], fore: [-.03, .14], sight: [.071, .285], mag: [-.12, .17], eject: [.025, .02, .3], eye: .26, hold: 'rifle', dot: .25 , charge: [-.03, .035, .1] },
   kestrel: { grip: [-.075, .55], fore: [-.03, .3], sight: [.122, .47], mag: [-.13, .42], eject: [.03, .04, .45], eye: .26, hold: 'rifle', dot: .405 , charge: [-.03, .03, .44] },
