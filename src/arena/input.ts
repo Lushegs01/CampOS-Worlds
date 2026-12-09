@@ -22,7 +22,7 @@ export const controls = {
 const keys = new Set<string>();
 const KEYMAP: Record<string, number> = { Space: B.JUMP, ShiftLeft: B.SPRINT, ShiftRight: B.SPRINT, KeyC: B.CROUCH, ControlLeft: B.CROUCH, KeyR: B.RELOAD, KeyE: B.USE, KeyB: B.MODE, KeyI: B.INSPECT, Digit1: B.SLOT1, Digit2: B.SLOT2, KeyV: B.MELEE, KeyG: B.LETHAL, KeyQ: B.TACTICAL, KeyX: B.SWAP };
 const STREAK_KEYS: Record<string, string> = { Digit3: 'recon', Digit4: 'supply', Digit5: 'strike' };
-let mouseButtons = 0;
+let mouseButtons = 0, padButtons = 0;
 type Hooks = { streak: (id: string) => void; scoreboard: (open: boolean) => void; menu: () => void; autoFire?: () => void };
 let hooks: Hooks | null = null;
 
@@ -41,7 +41,7 @@ export const hold = (bit: number, on: boolean) => { if (on) { controls.held |= b
 
 /** Buttons for this tick: held keys, mouse, touch and gamepad, plus anything latched since the last tick. */
 export function buttons() {
-  let b = controls.held | controls.latched | mouseButtons;
+  let b = controls.held | controls.latched | mouseButtons | padButtons;
   for (const k of keys) b |= KEYMAP[k] ?? 0;
   if (controls.touchCrouch) b |= B.CROUCH;
   if (controls.touchAds) b |= B.ADS;
@@ -50,11 +50,12 @@ export function buttons() {
   return b;
 }
 export function axes() {
+  const { movement } = useArena.getState().settings;
   let mx = controls.touchMx, mz = controls.touchMz;
-  if (keys.has('KeyW') || keys.has('ArrowUp')) mz += 1;
-  if (keys.has('KeyS') || keys.has('ArrowDown')) mz -= 1;
-  if (keys.has('KeyD') || keys.has('ArrowRight')) mx += 1;
-  if (keys.has('KeyA') || keys.has('ArrowLeft')) mx -= 1;
+  if (keys.has(movement.forward) || keys.has('ArrowUp')) mz += 1;
+  if (keys.has(movement.back) || keys.has('ArrowDown')) mz -= 1;
+  if (keys.has(movement.right) || keys.has('ArrowRight')) mx += 1;
+  if (keys.has(movement.left) || keys.has('ArrowLeft')) mx -= 1;
   mx += controls.mx; mz += controls.mz;
   const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; }
   return { mx, mz };
@@ -68,7 +69,11 @@ const dead = (v: number, d = .16) => (Math.abs(v) < d ? 0 : (v - Math.sign(v) * 
 export function pollGamepad(dt: number, ads: number, zoom: number) {
   const pad = [...(navigator.getGamepads?.() ?? [])].find(p => p && p.connected);
   controls.mx = 0; controls.mz = 0;
-  if (!pad) { controls.gamepad = false; return false; }
+  if (!pad) {
+    padButtons = 0; padPrev.length = 0; padSprint = false; padCrouch = false;
+    controls.gamepad = false;
+    return false;
+  }
   const s = useArena.getState().settings, btn = (i: number) => !!pad.buttons[i]?.pressed || (pad.buttons[i]?.value ?? 0) > .4;
   const was = (i: number) => !!padPrev[i], tap = (i: number) => btn(i) && !was(i);
   const lx = dead(pad.axes[0] ?? 0), ly = dead(pad.axes[1] ?? 0), rx = dead(pad.axes[2] ?? 0, .12), ry = dead(pad.axes[3] ?? 0, .12);
@@ -91,7 +96,7 @@ export function pollGamepad(dt: number, ads: number, zoom: number) {
   if (tap(PAD.DOWN)) press(B.MODE);
   if (tap(PAD.START)) hooks?.menu();
   if (btn(PAD.BACK) !== was(PAD.BACK)) hooks?.scoreboard(btn(PAD.BACK));
-  controls.held = (controls.held & ~(B.FIRE | B.ADS | B.JUMP | B.SPRINT | B.CROUCH)) | held | (controls.touchAds ? B.ADS : 0);
+  padButtons = held;
   padPrev = pad.buttons.map(b => b.pressed);
   return true;
 }
@@ -129,7 +134,7 @@ export function attachDesktop(canvas: HTMLCanvasElement, h: Hooks, zoomOf: () =>
     // Leaving pointer lock (Escape) pauses input and opens the menu, like any desktop shooter.
     if (!controls.locked && playing() && !controls.gamepad) { clear(); h.menu(); }
   };
-  const clear = () => { keys.clear(); mouseButtons = 0; controls.held = 0; controls.latched = 0; };
+  const clear = () => { keys.clear(); mouseButtons = padButtons = 0; padSprint = padCrouch = false; controls.held = 0; controls.latched = 0; };
   const menu = (e: Event) => e.preventDefault();
   window.addEventListener('keydown', down); window.addEventListener('keyup', up); window.addEventListener('blur', clear); window.addEventListener('gameinputreset', releaseAll);
   window.addEventListener('mousemove', mouse); canvas.addEventListener('mousedown', md); window.addEventListener('mouseup', mu);
@@ -144,4 +149,4 @@ export function attachDesktop(canvas: HTMLCanvasElement, h: Hooks, zoomOf: () =>
     clear(); hooks = null;
   };
 }
-export function releaseAll() { keys.clear(); mouseButtons = 0; Object.assign(controls, { held: 0, latched: 0, touchMx: 0, touchMz: 0, touchSprint: false, touchSprintLock: false, touchCrouch: false, touchAds: false, mx: 0, mz: 0 }); }
+export function releaseAll() { keys.clear(); mouseButtons = padButtons = 0; padSprint = padCrouch = false; Object.assign(controls, { held: 0, latched: 0, touchMx: 0, touchMz: 0, touchSprint: false, touchSprintLock: false, touchCrouch: false, touchAds: false, mx: 0, mz: 0 }); }

@@ -13,6 +13,7 @@ import * as THREE from 'three';
 
 export type Layer = 'macro' | 'road' | 'grime' | 'wet' | 'puddles' | 'interior' | 'reflect';
 export const cityWeather = {
+  uSnow: { value: 0 },
   uWet: { value: 0 },
   uPuddle: { value: .58 },           // noise threshold for standing water (lower: more puddles)
   uStreet: { value: 5 },             // street level, for the splash zone at the foot of walls
@@ -84,7 +85,7 @@ function apply(shader: THREE.WebGLProgramParametersWithUniforms, m: THREE.Materi
     cw = instanceMatrix * cw;
   #endif
     vCityW = (modelMatrix * cw).xyz; vCityN = normalize((vec4(transformedNormal, 0.) * viewMatrix).xyz); }`);
-  const pre = NOISE + RIPPLE + `uniform float uWet, uPuddle, uStreet, uRainTime, uReflect, uReflectDebug; uniform sampler2D uReflectMap; uniform mat4 uReflectMatrix;
+  const pre = NOISE + RIPPLE + `uniform float uSnow, uWet, uPuddle, uStreet, uRainTime, uReflect, uReflectDebug; uniform sampler2D uReflectMap; uniform mat4 uReflectMatrix;
 uniform int uLayers; uniform float uSkyShare, uFillScale; uniform vec3 uFill; uniform sampler2D uHeight; uniform vec4 uHeightBox;
 /** 1 where the sky is open above this point (probed a little out from the surface), 0 under a roof or awning. */
 float cityOpen(vec3 p, vec3 n) {
@@ -125,6 +126,14 @@ float upwOf(vec3 n) { return smoothstep(.55, .95, normalize(n).y); }
     float runs = smoothstep(.58, .92, cN(vec2(cp.x * 7.5, cp.y * .22))) * smoothstep(.42, .78, cN(cp * .16 + 9.1)) * wallw;
     float g = clamp(splash * .5 + runs * .32 + (m1 - .5) * .12 * wallw, 0., .62);
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.56, .5, .43), g); roughnessFactor = min(1., roughnessFactor + g * .15);
+  }
+  if (uSnow > 0. && upw > 0. && (cityHas(8) || cityHas(16))) {
+    float drift = smoothstep(.2, .65, m1 * .58 + m2 * .32 + m3 * .1);
+    float cover = uSnow * upw * cityOpen(vCityW, cn) * drift;
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.75, .81, .88) * (.88 + .12 * m3), cover);
+    roughnessFactor = mix(roughnessFactor, .94, cover);
+    metalnessFactor *= 1. - cover;
+    normal = normalize(mix(normal, nonPerturbedNormal, cover * .8));
   }
   cityWet = uWet > 0. && (cityHas(8) || cityHas(16)) ? uWet * cityOpen(vCityW, cn) : 0.;
   if (cityHas(8) && cityWet > 0.) {

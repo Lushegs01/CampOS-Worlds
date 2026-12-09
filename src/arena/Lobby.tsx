@@ -140,8 +140,9 @@ export function MapChooser({ value, onChange, any = false }: { value: string; on
 }
 
 function Controls() {
+  const movement = useArena(s => s.settings.movement);
   return <details className="ar-controls"><summary><span className="ar-eyebrow">CONTROLS</span></summary>
-    <dl><dt>WASD</dt><dd>Move</dd><dt>Mouse</dt><dd>Aim · left fire · right aim down sights</dd><dt>Shift</dt><dd>Sprint</dd><dt>C / Ctrl</dt><dd>Crouch · while sprinting: slide</dd><dt>Space</dt><dd>Jump</dd><dt>R</dt><dd>Reload</dd>
+    <dl><dt>{[movement.forward, movement.left, movement.back, movement.right].map(code => code.slice(3)).join('')}</dt><dd>Move</dd><dt>Mouse</dt><dd>Aim · left fire · right aim down sights</dd><dt>Shift</dt><dd>Sprint</dd><dt>C / Ctrl</dt><dd>Crouch · while sprinting: slide</dd><dt>Space</dt><dd>Jump</dd><dt>R</dt><dd>Reload</dd>
       <dt>1 2 · wheel</dt><dd>Switch weapon</dd><dt>V</dt><dd>Melee</dd><dt>G · Q</dt><dd>Lethal · tactical</dd><dt>3 4 5</dt><dd>Scorestreaks</dd><dt>Tab</dt><dd>Scoreboard</dd><dt>Esc</dt><dd>Menu</dd></dl>
     <p className="ar-fine">Gamepads: sticks to move and aim, triggers to aim and fire, A jump, B crouch/slide, X reload, Y switch, bumpers for equipment, d-pad for streaks. Touch screens get on-screen controls.</p>
   </details>;

@@ -254,6 +254,7 @@ export const sfx = {
   /** The player's own shot: the spent case (if this weapon ejects one now) lands on what is underfoot. */
   ejected(weapon: string) { casings(weapon, undefined, true, 1); },
   dry(weapon: string) { fire(`w.${weapon}/dry`, 'dryOwn'); },
+  inspect() { fire('handling/grab', 'handlingOwn', { gain: .65 }); },
   ads() { fire('handling/ads', 'handlingOwn', { gain: .7 }); },
   /** Melee: a knife, an axe, or a rifle butt (quick melee) through the air; its strike when it connects. */
   swing(kind: 'knife' | 'axe' | 'butt', at?: V) {

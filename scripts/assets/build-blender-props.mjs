@@ -2,6 +2,7 @@
 // pack, exactly like the Poly Haven props (Basis KTX2 textures, meshopt geometry), and record them in
 // public/assets/arena/blender.json (source file, object, triangles, collision box, bytes, licence).
 // Run: python blender/build.py   then   node scripts/assets/build-blender-props.mjs   then   node scripts/assets/build-arena-mobile.mjs
+import { validateArenaProp } from './validate-arena-prop.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { NodeIO } from '@gltf-transform/core';
@@ -23,6 +24,7 @@ for (const [key, info] of Object.entries(report)) {
   if (info.family === 'Weapons') continue; // weapon parts are merged into weapons (scripts/assets/add-weapon-part.mjs)
   const doc = await io().read(path.join(STAGE, `${key}.glb`)), root = doc.getRoot();
   await doc.transform(dedup(), weld(), prune());
+  validateArenaProp(doc, info, key);
   const kinds = new Map();
   for (const mat of root.listMaterials()) {
     if (mat.getBaseColorTexture()) kinds.set(mat.getBaseColorTexture(), 'color');
@@ -40,8 +42,8 @@ for (const [key, info] of Object.entries(report)) {
   for (const [i, tex] of list.entries()) tex.setImage(new Uint8Array(fs.readFileSync(path.join(tmp, `${key}-${i}.ktx2`)))).setMimeType('image/ktx2').setURI(`${key}-${i}.ktx2`);
   await doc.transform(prune(), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
   const out = path.join(PROPS, `${key}.glb`);
+  const tris = validateArenaProp(doc, info, key);
   await io().write(out, doc);
-  let tris = 0; for (const m of root.listMeshes()) for (const p of m.listPrimitives()) tris += p.getIndices().getCount() / 3;
   console.log(`  ${key.padEnd(16)} ${tris} tris, ${list.length} textures, ${kb(out)}`);
   manifest.props[key] = {
     file: `props/${key}.glb`, source: info.blendSource, object: info.object, family: info.family, triangles: tris,

@@ -14,6 +14,7 @@ import * as deploy from './deploy';
 import { recentDeployments } from './deploy';
 import { endSession } from '../world/fetcher';
 import { releaseAll, controls } from './input';
+import { MOVEMENT_KEYS, MOVEMENT_DEFAULTS } from '../../shared/arena/settings.mjs';
 import Lobby from './Lobby';
 import Hud from './Hud';
 import Results from './Results';
@@ -157,6 +158,23 @@ function ArenaSettings() {
       {slider('Field of view', 'fov', 60, 100, 1, v => `${v}°`)}
       <label className="ar-setting check"><span>Show frame rate</span><input type="checkbox" checked={s.showFps} onChange={e => set({ showFps: e.target.checked })} /></label></fieldset>
     <fieldset><legend>Controls</legend>
+      <details><summary>Keyboard movement</summary>
+        {(Object.keys(MOVEMENT_DEFAULTS) as (keyof typeof MOVEMENT_DEFAULTS)[]).map(action =>
+          <label key={action} className="ar-setting"><span>Move {action}</span>
+            <select value={s.movement[action]} onChange={e => {
+              const code = e.target.value;
+              const movement = { ...s.movement };
+              for (const key of Object.keys(movement) as (keyof typeof movement)[]) {
+                if (movement[key] === code) movement[key] = movement[action];
+              }
+              movement[action] = code;
+              set({ movement });
+            }}>
+              {MOVEMENT_KEYS.map(code => <option key={code} value={code}>{code.slice(3)}</option>)}
+            </select>
+          </label>)}
+        <button className="ar-secondary" onClick={() => set({ movement: { ...MOVEMENT_DEFAULTS } })}>Reset movement keys</button>
+      </details>
       {slider('Mouse sensitivity', 'mouse', .2, 3, .05)}{slider('Aiming sensitivity (multiplier)', 'ads', .3, 1.5, .05)}
       {slider('Touch sensitivity', 'touch', .3, 3, .05)}{slider('Gamepad sensitivity', 'pad', .3, 3, .05)}
       <label className="ar-setting check"><span>Invert vertical look</span><input type="checkbox" checked={s.invertY} onChange={e => set({ invertY: e.target.checked })} /></label>

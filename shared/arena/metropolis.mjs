@@ -522,6 +522,7 @@ function spawnSet(base, forward) {
 export const METROPOLIS_VARIANTS = [
   { id: 'day', name: 'Harmattan Noon', text: 'Hazy dry-season daylight: a soft high sun, a pale sky and dust haze over the bay.', competitive: true },
   { id: 'storm', name: 'Storm Break', text: 'A low sun breaking under storm cloud over the bay. Passing rain, wet streets, long light.', competitive: false },
+  { id: 'snow', name: 'Winter Front', text: 'Windblown snow over the port and fresh drifts across the plaza.', competitive: false },
   { id: 'overcast', name: 'Rainy Season', text: 'Low cloud and steady rain. Softer light, wet streets.', competitive: false },
   { id: 'sunset', name: 'Lagoon Sunset', text: 'Low warm sun from the west, long shadows.', competitive: false },
   { id: 'night', name: 'Blue Hour', text: 'After dark: street lighting, shop fronts and signs.', competitive: false },

@@ -204,3 +204,57 @@ export function createLampGlow(heads: THREE.Vector3[], color: THREE.Color, stren
   return { group, dispose };
 }
 const hash = (i: number) => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+
+/** Periodic world-space flakes stay fixed as the eye moves through the field. */
+export function createSnow(field: ReturnType<typeof heightfield>, street: number, count: number) {
+  const seeds = new Float32Array(count * 3);
+  for (let i = 0; i < seeds.length; i++) seeds[i] = hash(i + 1);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(seeds, 3));
+  const uniforms = {
+    uClock: { value: 0 }, uFlurry: { value: 1 }, uDrift: { value: 0 }, uEye: { value: new THREE.Vector3() }, uPixel: { value: 1 / 720 },
+    uHeight: { value: field.tex }, uHeightBox: { value: field.origin }, uStreetY: { value: street },
+  };
+  const material = new THREE.ShaderMaterial({
+    uniforms, transparent: true, depthWrite: false,
+    vertexShader: HF + `
+      uniform float uClock, uPixel, uFlurry, uDrift;
+      uniform vec3 uEye;
+      varying float vAlpha;
+      void main() {
+        vec3 span = vec3(32., 20., 32.);
+        float phase = position.z * 6.283 + uClock;
+        vec3 wind = vec3(uDrift + .32 * sin(phase), -uClock * (.75 + position.x * .55), .19 * uClock + .2 * cos(phase));
+        vec3 offset = mod(position * span + wind - uEye + .5 * span, span) - .5 * span;
+        vec3 world = uEye + offset;
+        vec4 eye = viewMatrix * vec4(world, 1.);
+        gl_Position = projectionMatrix * eye;
+        gl_PointSize = clamp((.016 + .015 * position.y) / (uPixel * max(.3, -eye.z)), 1., 7.);
+        vAlpha = (1. - smoothstep(9., 16., length(offset))) * smoothstep(.3, 1.1, -eye.z);
+        vAlpha *= smoothstep(position.z - .1, position.z + .1, uFlurry);
+        if (world.y < groundAt(world.xz) + .04) gl_Position = vec4(2., 2., 2., 1.);
+      }`,
+    fragmentShader: `varying float vAlpha;
+      void main() {
+        float flake = 1. - smoothstep(.12, .5, length(gl_PointCoord - .5));
+        gl_FragColor = vec4(.85, .9, 1., flake * vAlpha * .72);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  const points = new THREE.Points(geometry, material);
+  points.name = 'windblown-snow';
+  points.frustumCulled = false;
+  points.renderOrder = 7;
+  return { points, update(time: number, camera: THREE.Vector3, pixel: number) {
+    // A gust crosses the port every 80 seconds. Integrating its velocity keeps
+    // existing flakes moving continuously as the wind changes strength.
+    const frequency = 2 * Math.PI / 80;
+    const phase = time * frequency;
+    uniforms.uFlurry.value = .78 + .22 * Math.cos(phase);
+    uniforms.uDrift.value = .68 * time + .42 * Math.sin(phase) / frequency;
+    uniforms.uClock.value = time;
+    uniforms.uEye.value.copy(camera);
+    uniforms.uPixel.value = pixel;
+  }, dispose() { geometry.dispose(); material.dispose(); } };
+}
