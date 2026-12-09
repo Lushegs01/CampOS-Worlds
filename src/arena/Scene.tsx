@@ -119,17 +119,6 @@ const matchTier = { id: '', mobile: false };
 const qaStaticShadows = QA_HOOKS && typeof location !== 'undefined' && new URLSearchParams(location.search).has('qa-static-shadows');
 function tierFor(matchId: string, mobile: boolean) { if (matchTier.id !== matchId) { matchTier.id = matchId; matchTier.mobile = mobile; } return matchTier.mobile; }
 
-class GraphicsBoundary extends Component<{ graphics: GraphicsLifecycle; children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() { return { failed: true }; }
-  componentDidCatch(error: Error) {
-    const { graphics } = this.props;
-    graphics.transition(graphics.getSnapshot().state === 'DISPOSED' ? graphics.begin() : graphics.getSnapshot().generation, 'RECOVERY_FAILED', `Arena graphics could not initialize: ${error.message.slice(0, 160)}`);
-    useArena.getState().set({ sceneReady: false }); sceneLoaded(false); releaseAll();
-  }
-  render() { return this.state.failed ? null : this.props.children; }
-}
-
 export default memo(function ArenaScene({ mapId }: { mapId: string }) {
   const [compatibility, setCompatibility] = useState(() => compatibilityRequired);
   const quality = useArena(s => s.settings.quality), matchId = useArena(s => s.match?.id ?? '');
@@ -188,7 +177,7 @@ function World({ mapId, q }: { mapId: string; q: ArenaQuality }) {
     const what = (e: unknown) => String((e as Error)?.message ?? e).replace(/^.*\/assets\//, '').slice(0, 160);
     const assetFailure = (message: string, e: unknown) => {
       deploy.fail(message, 'assets', what(e));
-      if (graphics.getSnapshot().state === 'RECOVERING') graphics.transition(generation, 'RECOVERY_FAILED', `${message} ${what(e)}`);
+      if (graphics.isRecovering()) graphics.fail(`${message} ${what(e)}`);
     };
     const primary = live.loadout?.primary ?? 'vanguard', secondary = live.loadout?.secondary;
     // The player's own weapon is queued first: it is one file with a dozen textures to transcode.
@@ -574,7 +563,7 @@ function World({ mapId, q }: { mapId: string; q: ArenaQuality }) {
   // QA builds: the inspection hooks hold this match's renderer, scene and assets; drop them with the scene.
   useEffect(() => () => { if (QA_HOOKS) for (const k of ['__arenaGL', '__arenaDebug', '__arenaBreakdown', '__arenaStats', '__arenaGround']) delete (window as unknown as Record<string, unknown>)[k]; }, []);
   useFrame((_, dtRaw) => {
-    if (graphics.getSnapshot().generation !== generation || ['CONTEXT_LOST', 'RECOVERY_FAILED', 'DISPOSED'].includes(graphics.getSnapshot().state)) return;
+    if (!graphics.canRender()) return;
     const dt = Math.min(dtRaw, .1), now = performance.now(), a = useArena.getState(), cam = camera as THREE.PerspectiveCamera;
     world?.update?.(live.matchElapsed < 0 ? -1 : live.matchElapsed + now - live.elapsedAt, live.broken, camera.position, !!vm.indoor, dt);
     if (world?.city) { world.city.setPixel(2 * Math.tan((camera as THREE.PerspectiveCamera).fov * Math.PI / 360) / Math.max(1, gl.domElement.height || size.height)); /* per drawn pixel, after resolution scale */ const su = (world.sky.material as THREE.ShaderMaterial).uniforms.uTime; if (su) su.value += dt; }
