@@ -48,6 +48,7 @@
   "props/shelves.glb": 144536,
   "props/sofa.glb": 193920,
   "props/streetLamp.glb": 169148,
+  "props/switchgearBank.glb": 183764,
   "props/trashCan.glb": 486800,
   "props/trashbag.glb": 198032,
   "props/tubeLight.glb": 99476,
@@ -138,6 +139,6 @@
   "textures/woodFloor/color.ktx2": 57058,
   "textures/woodFloor/normal.ktx2": 21737
  },
- "bytes": 17960051,
- "fullBytes": 33825977
+ "bytes": 18143815,
+ "fullBytes": 34247581
 }

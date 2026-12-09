@@ -10,7 +10,7 @@ import { validateArenaProp } from '../scripts/assets/validate-arena-prop.mjs';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { MAPS } from '../shared/arena/maps.mjs';
 
-const HERO = { roofTank: 'tank', roofAC: 'ac', roofVent: 'vent', utilityCabinet: 'utility', wasteBin: 'bin', forklift: 'forklift',
+const HERO = { roofTank: 'tank', roofAC: 'ac', roofVent: 'vent', switchgearBank: 'switchgear', utilityCabinet: 'utility', wasteBin: 'bin', forklift: 'forklift',
   sedanSilver: 'car', sedanRed: 'car', pickup: 'pickup', cityBus: 'bus', boxVan: 'van' };
 const lib = readFileSync('src/arena/scene/library.ts', 'utf8');
 const manifest = JSON.parse(readFileSync('public/assets/arena/blender.json', 'utf8'));
@@ -57,6 +57,13 @@ test('asset intake rejects invalid normals and UVs before compression', async ()
   normals.setElement(0, [0, 0, 0]);
   assert.throws(() => validateArenaProp(doc, entry, 'roofTank'), /invalid vertex normal/);
   normals.setElement(0, original);
+  const material = primitive.getMaterial(), normalMap = material.getNormalTexture();
+  material.setNormalTexture(null);
+  assert.throws(() => validateArenaProp(doc, entry, 'roofTank'), /missing baked PBR texture/);
+  material.setNormalTexture(normalMap);
+  const uv = primitive.getAttribute('TEXCOORD_0');
+  for (let i = 0; i < uv.getCount(); i++) uv.setElement(i, [0, 0]);
+  assert.throws(() => validateArenaProp(doc, entry, 'roofTank'), /collapsed atlas UVs/);
   primitive.setAttribute('TEXCOORD_0', null);
   assert.throws(() => validateArenaProp(doc, entry, 'roofTank'), /vertex attributes/);
 });

@@ -231,7 +231,9 @@ export function buildProps(b: CityBuilder, m: CityMats, lib: Library, map: CityM
         break;
       }
       case 'faregate': b.rbox(x0, y0, z0, x1, y1, z1, m.stainless, .05); b.box(x0 - .004, y1 - .2, z0 + .1, x1 + .004, y1 - .08, z0 + .3, m.signalGreen, 1); break;
-      case 'switchgear': b.rbox(x0, y0, z0, x1, y1, z1, m.steel, .03); for (let z = z0 + .25; z < z1 - .2; z += .6) { b.box(x1, y0 + .2, z, x1 + .01, y1 - .2, z + .5, m.darkSteel, 1); b.box(x1 + .01, y1 - .5, z + .2, x1 + .018, y1 - .42, z + .3, m.signalGreen, 1); } break;
+      case 'switchgear':
+        if (hero('switchgearBank', box, P)) break;
+        b.rbox(x0, y0, z0, x1, y1, z1, m.steel, .03); for (let z = z0 + .25; z < z1 - .2; z += .6) { b.box(x1, y0 + .2, z, x1 + .01, y1 - .2, z + .5, m.darkSteel, 1); b.box(x1 + .01, y1 - .5, z + .2, x1 + .018, y1 - .42, z + .3, m.signalGreen, 1); } break;
       // ------------------------------------------------------------ columns
       case 'column': if (w < .6) b.post(cx, cz, y0, y1, w / 2, m.steel, 12); else { b.post(cx, cz, y0, y1, w / 2 - .04, m.precast, 20); b.box(x0, y0, z0, x1, y0 + .25, z1, m.stone, 1); b.box(x0, y1 - .22, z0, x1, y1, z1, m.precast, 1); } break;
       case 'ug-column': b.box(x0, y0, z0, x1, y1, z1, m.ugWall, 1.2); b.box(x0 - .012, y0, z0 - .012, x1 + .012, y0 + .9, z1 + .012, m.stainless, 1); b.box(x0 - .012, y0 + 1.5, z0 - .012, x1 + .012, y0 + 1.95, z1 + .012, m.blue, 1); break;

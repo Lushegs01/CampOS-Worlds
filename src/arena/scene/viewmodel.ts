@@ -116,12 +116,12 @@ export class ViewmodelAnimator {
     // ---------------------------------------------------------------- base pose: hip → sights
     // Hip: low in the right of the frame, muzzle turned in toward the centre and canted a little, the stock tucked
     // into the shoulder (as the reference footage holds a rifle); sidearms further out, blades low and turned.
-    const hip = melee ? v1.set(.15, -.17, -.42) : sidearm ? v1.set(.095, -sightY - .085, -.5) : v1.set(.125, -sightY - .068, -.33);
+    const hip = melee ? v1.set(.15, -.17, -.42) : sidearm ? v1.set(.095, -sightY - .085, -.5) : v1.set(.13, -sightY - .029, -.285);
     const aim = v2.set(0, -sightY, (ud.adsZ as number) ?? -.28);
     let x = hip.x + (aim.x - hip.x) * ads, y = hip.y + (aim.y - hip.y) * ads, z = hip.z + (aim.z - hip.z) * ads;
     // (The knife is carried turned across the body, tip raised, so its blade reads along its length rather than end on.)
     const knife = w.id === 'knife';
-    let rx = melee ? (knife ? .34 : .22) : sidearm ? 0 : .025 * hipK, ry = (melee ? (knife ? .62 : .14) : sidearm ? .06 : .17) * hipK, rz = (melee ? -.25 : sidearm ? 0 : .07) * hipK;
+    let rx = melee ? (knife ? .34 : .22) : sidearm ? 0 : .025 * hipK, ry = (melee ? (knife ? .62 : .14) : sidearm ? .06 : .23) * hipK, rz = (melee ? -.25 : sidearm ? 0 : .07) * hipK;
     // Bringing it up: a small arc (dip, then rise into the eye line) and the muzzle leading, settling on arrival.
     const arc = Math.sin(Math.PI * clamp01(a));
     y -= .014 * arc; rx += .035 * arc; x += .01 * arc;
@@ -285,7 +285,7 @@ export class ViewmodelAnimator {
     const gR = gun.getObjectByName('gripR'), gL = gun.getObjectByName('gripL');
     if (gR && gL) {
       gR.getWorldPosition(v1); if (rightToBolt && bolt) v1.lerp(bolt.getWorldPosition(v3), rightToBolt * .85); this.handR.copy(v1);
-      const grip = gL.getWorldPosition(new THREE.Vector3()); grip.z += leftOff;
+      const grip = gL.localToWorld(new THREE.Vector3(0, 0, leftOff));
       let want = grip;
       if (hand) want = hand(grip);
       if (s.phase === 'throw' || (s.phase === 'melee' && !melee)) want = grip.lerp(v3.set(-.25, -.5, .1), .9);
@@ -299,8 +299,10 @@ export class ViewmodelAnimator {
           GUARD.y + this.swayY * .5 - Math.abs(Math.sin(bob)) * .01 * moving + Math.sin(bob) * .035 * sk - swing * .035 - raise * .12,
           GUARD.z + Math.cos(bob) * .035 * sk + swing * .09);
       }
-      // The hand follows its target quickly but not instantly (a reach has weight; a tap stays crisp).
-      this.handL.lerp(want, Math.min(1, dt * (s.phase === 'reload' ? 22 : 30)));
+      // The authored reach curves already ease in and out. Filtering the final contact
+      // in camera space makes a planted glove slide off the model during recoil and sway.
+      if (melee || s.phase === 'throw' || s.phase === 'melee') this.handL.lerp(want, Math.min(1, dt * 30));
+      else this.handL.copy(want);
     }
     out.handR.copy(this.handR); out.handL.copy(this.handL); out.reachL = reachL;
     // Viewmodel field of view: wide enough at the hip to show both hands, narrowed on the sights so the optic fills

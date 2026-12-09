@@ -22,11 +22,12 @@ import bpy  # noqa: E402
 
 import campos  # noqa: E402
 import metropolis_props  # noqa: E402
+import metropolis_substation
 import metropolis_vehicles  # noqa: E402
 import weapon_parts  # noqa: E402
 
 # Each module is one editable source scene (blender/source/<module>.blend).
-MODULES = {'metropolis_props': metropolis_props.ASSETS, 'metropolis_vehicles': metropolis_vehicles.ASSETS, 'weapon_parts': weapon_parts.ASSETS}
+MODULES = {'metropolis_substation': metropolis_substation.ASSETS, 'metropolis_props': metropolis_props.ASSETS, 'metropolis_vehicles': metropolis_vehicles.ASSETS, 'weapon_parts': weapon_parts.ASSETS}
 ALL = {key: (mod, fam, fn) for mod, assets in MODULES.items() for key, (fam, fn) in assets.items()}
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]

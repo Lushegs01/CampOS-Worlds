@@ -1,0 +1,27 @@
+{
+  "label": "substation-after",
+  "when": "2026-12-09T16:08:10.865Z",
+  "viewport": [
+    960,
+    540
+  ],
+  "renderer": "SwiftShader (software WebGL, no GPU): FPS is NOT representative of real devices; draw calls, triangles and resident GPU objects are exact",
+  "views": {
+    "day-substation-low": {
+      "world": 269605,
+      "calls": 108,
+      "triangles": 318453,
+      "textures": 67,
+      "geometries": 325,
+      "fps": 2,
+      "heapMB": 355,
+      "frameTimes": {
+        "samples": 12,
+        "medianMs": 608.2999999999993,
+        "maxMs": 683.3000000000029
+      },
+      "deployMs": 19917
+    }
+  },
+  "errors": []
+}

@@ -27,6 +27,7 @@ no interactive scene. The scripts work unchanged from an MCP session or the Blen
 | Module | Source | Assets |
 |---|---|---|
 | `blender/assets/metropolis_props.py` | `blender/source/metropolis_props.blend` | roof tank, condensing unit, ventilation unit, feeder pillar, refuse container, forklift |
+| `blender/assets/metropolis_substation.py` | `blender/source/metropolis_substation.blend` | three-bay industrial switchgear |
 | `blender/assets/metropolis_vehicles.py` | `blender/source/metropolis_vehicles.blend` | silver and red saloons, pickup, city bus, box van |
 | `blender/assets/weapon_parts.py` | `blender/source/weapon_parts.blend` | the Sparrow's magazine |
 

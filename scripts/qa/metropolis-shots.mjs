@@ -12,6 +12,7 @@
 import { writeFile, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { chromium } from '@playwright/test';
+import { MAPS } from '../../shared/arena/maps.mjs';
 import { createRoom } from '../../server/room.mjs';
 
 const LABEL = process.env.LABEL || 'after';
@@ -30,6 +31,7 @@ const VIEWS = [
   { id: 'interior', at: [37, 5, -37], yaw: Math.PI / 2, pitch: -.04 },                 // inside a shop on the avenue
   { id: 'station', at: [-20, 1, 0], yaw: -Math.PI / 2, pitch: 0 },                     // Plaza Station
   { id: 'industrial', at: [-12, 5, 31], yaw: -Math.PI / 2, pitch: .02 },               // Harbour Road and the yard
+  { id: 'substation', at: [-53.5, 5, 40.8], yaw: 1.24, pitch: -.18 },
   // Looking south, toward the port and (in Storm Break) the low sun over the bay.
   { id: 'port', at: [-22, 5, 41], yaw: Math.PI + .08, pitch: .1 },                     // over the quay wall at the cranes and the sun
   { id: 'yard', at: [-22, 5, 16], yaw: Math.PI + .6, pitch: .05 },                     // from Harbour Road across the container yard
@@ -54,6 +56,15 @@ const VIEWS = [
   { id: 'veh-pickup', at: [-33, 5, 13], yaw: 2.01, pitch: -.08 },                      // the pickup on Harbour Road
 ];
 const ROOM_PORT = Number(process.env.ROOM_PORT || 3216), WEB_PORT = Number(process.env.WEB_PORT || 5182);
+// In a single-view run the local room can deploy directly at the camera. A reconnect then
+// respawns at the same position, even when software rendering stalls during the initial load.
+const fixedView = ONLY?.length === 1 && VIEWS.find(view => view.id === ONLY[0]);
+if (fixedView) {
+  const [x, y, z] = fixedView.at;
+  for (const spawn of MAPS.find(map => map.id === 'metropolis').spawns) {
+    Object.assign(spawn, { x, y, z, yaw: fixedView.yaw });
+  }
+}
 const room = createRoom({ port: ROOM_PORT, origins: [`http://127.0.0.1:${WEB_PORT}`], heartbeatMs: 90000, arena: { heartbeatMs: 90000, slowCloseMs: 600000, rules: { countdownMs: 100, spawnProtectMs: 0, reconnectMs: 900000, mode: { timeMs: 3600000, scoreLimit: 9999 } } } });
 await room.start();
 process.env.ROOM_URL = `127.0.0.1:${ROOM_PORT}`;
@@ -71,9 +82,11 @@ try {
     page.on('pageerror', e => { results.errors.push(`${variant}/${quality} pageerror ${e.message}`); console.error('pageerror', e.message); });
     page.on('console', m => { if (process.env.VERBOSE) console.log('console', m.type(), m.text().slice(0, 400)); if ((m.type() === 'error' && !/WebSocket|ERR_CONN|Failed to load resource/.test(m.text())) || /Sign atlas full/.test(m.text())) { results.errors.push(`${variant}/${quality} console ${m.text().slice(0, 300)}`); console.error('console', m.text().slice(0, 300)); } });
     await page.addInitScript(q => { localStorage.setItem('campos-worlds-v1', JSON.stringify({ state: { quality: 'low', name: 'Capture', reducedMotion: true }, version: 1 })); localStorage.setItem('campos-arena-settings', JSON.stringify({ quality: q, qualityChosen: true, adaptive: false, showFps: true, fov: 78 })); }, quality);
+    await page.addInitScript(() => sessionStorage.setItem('campos-getaway-brief-seen', '1'));
     await page.goto(`http://127.0.0.1:${WEB_PORT}/?qa-scale=${process.env.SCALE || 1}&qa-static-shadows`);
     await page.waitForFunction(() => { const b = document.querySelector('.enter-button'); return b && !b.disabled; }, null, { timeout: 240000 });
     await page.getByRole('button', { name: 'Enter campus', exact: true }).click();
+    await page.getByRole('button', { name: /online/ }).waitFor();
     await page.getByRole('button', { name: /Combat Arena/ }).click();
     await page.waitForFunction(() => window.__arena?.state().status === 'ready');
     await page.getByRole('tab', { name: 'Training', exact: true }).click();
@@ -81,7 +94,7 @@ try {
     await page.getByRole('combobox', { name: /^Weather/ }).selectOption(variant);
     const t0 = Date.now();
     await page.getByRole('button', { name: 'Open the firing range' }).click();
-    await page.waitForFunction(() => window.__arena?.state().hud.matchState === 'playing', null, { timeout: 120000 });
+    await page.waitForFunction(() => window.__arena?.state().hud.matchState === 'playing', null, { timeout: 360000, polling: 500 });
     const match = [...room.arena.matches.values()].find(m => m.kind === 'training' && !m.closed);
     const me = match.players.find(p => !p.bot);
     const shield = () => { me.protectUntil = Infinity; }; shield(); const keep = setInterval(shield, 200);
@@ -108,6 +121,19 @@ try {
           await page.waitForFunction(([x, y, z]) => { const p = window.__arena.self(); return p && Math.hypot(p.x - x, p.y - y, p.z - z) < .1 && window.__arenaStats?.calls > 0; }, view.at, { timeout: 400000 });
           await page.evaluate(([y, p]) => window.__arena.look(y, p), [view.yaw, view.pitch]);
           await page.waitForTimeout(Number(process.env.HOLD || 2500));
+          // Sample animation-frame callback intervals at the settled viewpoint, before freezing the canvas.
+          const frameTimes = await page.evaluate(() => new Promise(resolve => {
+            const intervals = [];
+            let previous;
+            function sample(now) {
+              if (previous !== undefined) intervals.push(now - previous);
+              previous = now;
+              if (intervals.length < 12) { requestAnimationFrame(sample); return; }
+              intervals.sort((a, b) => a - b);
+              resolve({ samples: intervals.length, medianMs: (intervals[5] + intervals[6]) / 2, maxMs: intervals[11] });
+            }
+            requestAnimationFrame(sample);
+          }));
           const stats = await page.evaluate(() => ({ ...(window.__arenaStats ?? {}), fps: window.__arena.state().hud.fps, heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null }));
           if (!stats.calls) throw new Error('the scene is not mounted');
           // Stop drawing for the capture (QA hook; the canvas keeps the frame): a software GPU process busy with
@@ -119,7 +145,7 @@ try {
           // The session may have dropped while the screenshot was taken: then the picture is of the lobby.
           const still = await page.evaluate(() => !!window.__arena?.self?.() && window.__arenaStats?.calls > 0 && !!document.querySelector('.ar-canvas'));
           if (!still) throw new Error('the match ended during the capture');
-          results.views[`${variant}-${view.id}-${quality}`] = { ...stats, deployMs: s.deployMs };
+          results.views[`${variant}-${view.id}-${quality}`] = { ...stats, frameTimes, deployMs: s.deployMs };
           console.log(LABEL, variant, view.id, quality, JSON.stringify(stats));
           await writeFile(`${process.env.OUT_ROOT || ''}docs/performance/metropolis-${LABEL}${process.env.PART ? '-' + process.env.PART : ''}.json`, JSON.stringify(results, null, 2) + '\n').catch(() => {});
           break;

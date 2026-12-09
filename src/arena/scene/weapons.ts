@@ -107,9 +107,9 @@ export function weaponThirdPerson(id: string) { return weaponModel(id, 'standard
 const HANDS: Record<Hold, { R: Hand; L: Hand }> = {
   // Right hand round the pistol grip, thumb over the left side; left hand under the handguard, palm up,
   // thumb along the left side and fingers wrapped up the right.
-  rifle: { R: { f: [-.35, -.42, -.84], p: [-.9, .1, .35], curl: 1 }, L: { f: [.5, .15, -.85], p: [-.25, .95, .05], curl: .8 } },
+  rifle: { R: { f: [-.35, -.42, -.84], p: [-.9, .1, .35], curl: .94, thumb: .68 }, L: { f: [.84, -.29, -.46], p: [.56, .83, .03], curl: .70, thumb: .30 } },
   // Support hand cups the firing hand.
-  pistol: { R: { f: [-.3, -.35, -.88], p: [-.92, .1, .3], curl: 1 }, L: { f: [.3, -.6, -.75], p: [.85, .25, .25], curl: .8 } },
+  pistol: { R: { f: [-.25, -.65, -.72], p: [-.94, -.2, .32], curl: .95, thumb: .95 }, L: { f: [.34, -.45, -.82], p: [.93, .28, .16], curl: .82, thumb: .62 } },
   // Blades: the firing hand closed round the handle; the support hand is not on the weapon but held up in guard
   // (its frame is in camera space, not the blade's: knuckles forward and up, palm turned in toward the centre).
   blade: { R: { f: [-.9, .37, .22], p: [.42, .77, .45], curl: 1.1, thumb: 1 }, L: { f: [.3, .35, -.88], p: [.75, -.6, .1], curl: 1.05, thumb: 1 } },
@@ -128,26 +128,39 @@ const SHOULDERS = new THREE.Vector3(0, -.3, -.03), STANCE = -.3;
 let armsLoad: Promise<THREE.Group> | null = null;
 export function preloadArms(fetch?: FetchOptions) { const p = (armsLoad ??= loadModel('arena/weapons/arms.glb', fetch).then(g => g.scene)); p.catch(() => { if (armsLoad === p) armsLoad = null; }); return p; }
 
-/**
- * The source arms wear fingerless gloves; a soldier in full kit wears full ones. Every vertex skinned to a finger or
- * thumb bone gets a weight (from the rig itself, no texture edit), and the shader draws those areas as the glove's dark
- * knit, roughened, so both hands read as gloved like the rest of the kit.
- */
+/** Use the rig weights to shade the glove and sleeve on the single skinned mesh.
+ * Bind-space pattern coordinates keep the cloth print attached through wrist rotation. */
 function fullGloves(m: THREE.SkinnedMesh, mat: THREE.MeshStandardMaterial) {
-  const geo = m.geometry, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight; if (!si || !sw || geo.attributes.aGlove) { if (geo.attributes.aGlove) patchGlove(mat); return; }
-  const finger = m.skeleton.bones.map(b => /_(point|middle|ring|pink|thumb)\d/.test(b.name));
-  const out = new Float32Array(si.count);
-  for (let i = 0; i < si.count; i++) { let w = 0; for (let j = 0; j < 4; j++) if (finger[si.getComponent(i, j)]) w += sw.getComponent(i, j); out[i] = w; }
-  geo.setAttribute('aGlove', new THREE.BufferAttribute(out, 1)); patchGlove(mat);
-}
-function patchGlove(mat: THREE.MeshStandardMaterial) {
+  const geo = m.geometry, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
+  if (!si || !sw) return;
+  if (!geo.attributes.aGlove) {
+    const hand = m.skeleton.bones.map(b => /_(wrist|point|middle|ring|pink|thumb)/.test(b.name));
+    const weights = new Float32Array(si.count);
+    for (let i = 0; i < si.count; i++) {
+      for (let j = 0; j < 4; j++) {
+        if (hand[si.getComponent(i, j)]) weights[i] += sw.getComponent(i, j);
+      }
+    }
+    geo.setAttribute('aGlove', new THREE.BufferAttribute(weights, 1));
+  }
+  if (!geo.boundingBox) geo.computeBoundingBox();
+  const span = geo.boundingBox!.getSize(new THREE.Vector3()).length();
   mat.onBeforeCompile = sh => {
-    sh.vertexShader = 'attribute float aGlove;\nvarying float vGlove;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlove = aGlove;');
-    sh.fragmentShader = 'varying float vGlove;\n' + sh.fragmentShader
-      .replace('#include <map_fragment>', '#include <map_fragment>\nfloat gloveK = smoothstep(.25, .6, vGlove);\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(.032, .033, .031) * (.8 + .4 * dot(diffuseColor.rgb, vec3(.33))), gloveK);')
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .82, gloveK);');
+    sh.uniforms.armPatternScale = { value: 42 / span };
+    sh.vertexShader = 'attribute float aGlove; uniform float armPatternScale; varying float vGlove; varying vec3 vCloth;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlove = aGlove; vCloth = position * armPatternScale;');
+    sh.fragmentShader = 'varying float vGlove; varying vec3 vCloth;\n' + sh.fragmentShader
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        float grain = dot(diffuseColor.rgb, vec3(.299, .587, .114));
+        float patches = sin(vCloth.x * 2.1 + sin(vCloth.y * 3.2)) + sin(vCloth.z * 2.8 + sin(vCloth.x * 3.7));
+        vec3 cloth = mix(vec3(.041, .052, .032), vec3(.105, .115, .071), smoothstep(.15, .4, patches));
+        vec3 leather = vec3(.23, .175, .115);
+        float gloveK = smoothstep(.38, .78, vGlove);
+        vec3 fabric = mix(cloth, leather, gloveK);
+        float cuff = smoothstep(.18, .32, vGlove) * (1.0 - smoothstep(.46, .64, vGlove));
+        diffuseColor.rgb = mix(fabric, vec3(.035, .033, .027), cuff) * (.45 + 1.3 * sqrt(grain));`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .83, gloveK);');
   };
-  mat.customProgramCacheKey = () => 'fp-gloves';
+  mat.customProgramCacheKey = () => 'fp-field-gloves';
 }
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _e = new THREE.Vector3();
@@ -199,8 +212,8 @@ export class FirstPersonArms {
     this.reset();
     const h = HANDS[hold];
     this.solve('R', gripR, h.R, frame, _e.set(.9, -1, .2), 1);
-    const k = THREE.MathUtils.clamp(reachL, 0, 1), L = k <= 0 ? h.L : { f: h.L.f.map((v, i) => v + (MAG_HAND.f[i] - v) * k), p: h.L.p.map((v, i) => v + (MAG_HAND.p[i] - v) * k), curl: h.L.curl + (MAG_HAND.curl - h.L.curl) * k };
-    this.solve('L', gripL, L, hold === 'blade' ? IDENTITY : frame, _e.set(-.9, -1, .1), 1);
+    const k = THREE.MathUtils.clamp(reachL, 0, 1), L = k <= 0 ? h.L : { f: h.L.f.map((v, i) => v + (MAG_HAND.f[i] - v) * k), p: h.L.p.map((v, i) => v + (MAG_HAND.p[i] - v) * k), curl: h.L.curl + (MAG_HAND.curl - h.L.curl) * k, thumb: (h.L.thumb ?? 0) * (1 - k) };
+    this.solve('L', gripL, L, hold === 'blade' ? IDENTITY : frame, _e.set(hold === 'rifle' ? -1.45 : -.9, -1, .1), 1);
   }
   private solve(S: 'R' | 'L', palm: THREE.Vector3, hand: Hand, frame: THREE.Quaternion, poleDir: THREE.Vector3, curlK: number) {
     const s = this.side[S];

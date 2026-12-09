@@ -20,12 +20,18 @@ export function validateArenaProp(doc, entry, name) {
     const norm = primitive.getAttribute('NORMAL');
     const uv = primitive.getAttribute('TEXCOORD_0');
     check(pos && norm && uv && pos.getCount() === norm.getCount() && pos.getCount() === uv.getCount(), 'missing or mismatched vertex attributes');
+    const material = primitive.getMaterial();
+    check(material?.getBaseColorTexture() && material.getNormalTexture() && material.getMetallicRoughnessTexture() && material.getOcclusionTexture(), 'missing baked PBR texture');
     const v = [], n = [], t = [];
+    let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
     for (let i = 0; i < pos.getCount(); i++) {
       pos.getElement(i, v); norm.getElement(i, n); uv.getElement(i, t);
       check(v.every(Number.isFinite) && t.every(Number.isFinite), 'non-finite position or UV');
+      minU = Math.min(minU, t[0]); maxU = Math.max(maxU, t[0]);
+      minV = Math.min(minV, t[1]); maxV = Math.max(maxV, t[1]);
       check(Math.abs(Math.hypot(...n) - 1) < .02, 'invalid vertex normal');
     }
+    check(minU < maxU && minV < maxV, 'collapsed atlas UVs');
     const indices = primitive.getIndices();
     if (indices) for (const index of indices.getArray()) check(index < pos.getCount(), 'index outside vertex buffer');
     const count = indices?.getCount() ?? pos.getCount();
