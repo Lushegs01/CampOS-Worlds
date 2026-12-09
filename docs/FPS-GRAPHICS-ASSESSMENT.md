@@ -59,3 +59,31 @@ A regression test also caught an idle gamepad clearing held touch buttons. The i
 Final Medium-profile captures used a 1280 × 720 viewport and 0.55 render scale. The software-rendered client reconnected during deployment and completed both views. The rooftop required 475 draw calls and the industrial yard required 476. The HUD sampler rounded both frame rates to zero. The full-scale Medium attempt did not yield a verified frame. This leaves hardware playability and fidelity against the ten visual references open for acceptance.
 
 [Rooftop](screenshots/metropolis-photoreal/winter-front-final/snow-rooftop-medium.jpg) · [Industrial yard](screenshots/metropolis-photoreal/winter-front-final/snow-industrial-medium.jpg) · [Capture measurements](performance/metropolis-winter-front-final.json)
+
+## Harbor substation asset selection
+
+The industrial reference shows how separate metal panels, hardware and surface wear convey scale at eye level. The previous Metropolis switchgear had a box silhouette and flat panel marks. The replacement uses the offline Blender Python kit for door reveals, gauge bezels, raised handles and louvers. Cycles bakes the painted steel and galvanized trim into one material with three texture maps. The full and mobile loaders already support the resulting Meshopt and KTX2 payload. An original mesh also fits the existing collision dimensions without licensing or retopology work. Compare the result from the substation camera on the low graphics tier, where small markings are most likely to disappear.
+
+### Material and animation handoff
+
+| Asset family | Authoring and runtime treatment |
+|---|---|
+| Concrete, asphalt and brick | Use tileable scans at a consistent meter scale. Sample color as sRGB and normal and roughness as linear data. Add localized dirt and water staining through the city's existing surface variation. |
+| Painted steel and rust | Bake paint, exposed metal and corrosion into distinct roughness and metallic regions. Reserve mesh detail for silhouettes, panel edges and handles. The switchgear uses this route. |
+| Glass and fabric | Use opaque rough reflections for tiny gauge faces. Reserve transparency for windows that reveal a playable interior. Fabric uses nonmetallic roughness and fine normals that survive the mobile mip chain. |
+| Characters and first-person equipment | Author body clips against the runtime skeleton with Blender actions. Keep hand attachment points and weapon-part names stable. Check aim transitions, fire, reload, sprint, jump, landing and reactions against the existing animation states before accepting a replacement. Review first-person contacts at gameplay FOV and third-person deformation at play distance. |
+
+### Substation results
+
+At the same player position on Low, the three doors, painted steel, meters and louvers are visible in the firing range. Both captures used Harmattan Noon at a 960 × 540 viewport and 0.45 render scale. The new 3,444-triangle mesh adds 421,604 bytes to the full asset pack and 183,764 bytes to the phone tier. Both files decode with one material.
+
+| Fixed-camera measurement | Previous | Updated |
+|---|---:|---:|
+| Draw calls | 108 | 108 |
+| Scene triangles | 311,781 | 318,453 |
+| Resident textures | 64 | 67 |
+| Resident geometries | 324 | 325 |
+
+The updated SwiftShader run had a median animation-frame callback interval of 608 ms across 12 samples. Physical Android and iOS performance remains unmeasured. The asset validator now rejects missing PBR maps and UV sets collapsed along either axis. All 475 tests, the production build and the release artifact check passed.
+
+[Previous frame](screenshots/metropolis-photoreal/substation-before/day-substation-low.jpg) · [Updated frame](screenshots/metropolis-photoreal/substation-after/day-substation-low.jpg) · [Previous measurements](performance/metropolis-substation-before.json) · [Updated measurements](performance/metropolis-substation-after.json)
