@@ -19,6 +19,7 @@ export function useGraphicsSession() {
       return current() && !gl.getContext().isContextLost() && (phase === 'INITIALIZING' || phase === 'RECOVERING' || phase === 'READY');
     };
     return {
+      isRecovering: () => canRender() && lifecycle.getSnapshot().phase === 'RECOVERING',
       isReady: () => canRender() && lifecycle.getSnapshot().phase === 'READY',
       canRender,
       beginFrame: () => {
